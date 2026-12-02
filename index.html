@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Blackbox | Vehicle Monitoring</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #07111f;
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+
+        header {
+            background: #0b1728;
+            padding: 20px 40px;
+            border-bottom: 1px solid #1e3a5f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: bold;
+            color: #00e5ff;
+        }
+
+        .subtitle {
+            color: #8ba3bd;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #55efc4;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #55efc4;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #55efc4;
+        }
+
+        /* MAIN */
+
+        main {
+            padding: 30px 40px;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .section-title {
+            font-size: 20px;
+            margin-bottom: 18px;
+            color: #dfefff;
+        }
+
+        /* TELEMETRY */
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #0d1b2d;
+            border: 1px solid #1d3857;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .card-label {
+            color: #829ab3;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 30px;
+            font-weight: bold;
+            color: #00e5ff;
+        }
+
+        .card-unit {
+            color: #829ab3;
+            font-size: 13px;
+            margin-left: 4px;
+        }
+
+        /* STATUS */
+
+        .status-panel {
+            background: #0d1b2d;
+            border: 1px solid #1d3857;
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .event-name {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+
+        .event-message {
+            color: #9bb0c6;
+            max-width: 700px;
+            line-height: 1.5;
+        }
+
+        .severity {
+            min-width: 150px;
+            text-align: center;
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .low {
+            background: rgba(85, 239, 196, 0.15);
+            color: #55efc4;
+            border: 1px solid #55efc4;
+        }
+
+        .medium {
+            background: rgba(255, 193, 7, 0.15);
+            color: #ffc107;
+            border: 1px solid #ffc107;
+        }
+
+        .high {
+            background: rgba(255, 107, 107, 0.15);
+            color: #ff6b6b;
+            border: 1px solid #ff6b6b;
+        }
+
+        .critical {
+            background: rgba(255, 59, 59, 0.2);
+            color: #ff3b3b;
+            border: 1px solid #ff3b3b;
+            box-shadow: 0 0 20px rgba(255, 59, 59, 0.2);
+        }
+
+        /* FAULTS */
+
+        .fault-section {
+            margin-bottom: 30px;
+        }
+
+        .fault-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .fault {
+            background: #24151a;
+            border: 1px solid #ff5252;
+            color: #ff7676;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .no-fault {
+            color: #55efc4;
+            background: rgba(85, 239, 196, 0.08);
+            border: 1px solid #55efc4;
+            padding: 12px 18px;
+            border-radius: 10px;
+        }
+
+        /* INCIDENT HISTORY */
+
+        .history-card {
+            background: #0d1b2d;
+            border: 1px solid #1d3857;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .history-header,
+        .history-row {
+            display: grid;
+            grid-template-columns: 180px 1fr 120px 200px;
+            gap: 15px;
+            padding: 16px 20px;
+            align-items: center;
+        }
+
+        .history-header {
+            background: #10243b;
+            color: #8fa8c2;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .history-row {
+            border-top: 1px solid #1a314c;
+            font-size: 14px;
+        }
+
+        .history-row:hover {
+            background: #102238;
+        }
+
+        .event-badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .badge-low {
+            background: rgba(85, 239, 196, 0.12);
+            color: #55efc4;
+        }
+
+        .badge-medium {
+            background: rgba(255, 193, 7, 0.12);
+            color: #ffc107;
+        }
+
+        .badge-high,
+        .badge-critical {
+            background: rgba(255, 82, 82, 0.12);
+            color: #ff7676;
+        }
+
+        .empty {
+            padding: 30px;
+            text-align: center;
+            color: #829ab3;
+        }
+
+        /* FOOTER */
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #617991;
+            font-size: 13px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1000px) {
+
+            .telemetry-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .history-header,
+            .history-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 650px) {
+
+            header {
+                padding: 18px;
+            }
+
+            main {
+                padding: 20px 15px;
+            }
+
+            .telemetry-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-panel {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .severity {
+                width: 100%;
+            }
+
+            .history-header {
+                display: none;
+            }
+
+            .history-row {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+
+        <div>
+            <div class="logo">🚗 AI BLACKBOX</div>
+            <div class="subtitle">Intelligent Vehicle Monitoring & Incident Detection</div>
+        </div>
+
+        <div class="system-status">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+        </div>
+
+    </header>
+
+
+    <main>
+
+        <!-- TELEMETRY -->
+
+        <div class="section-title">
+            Live Vehicle Telemetry
+        </div>
+
+        <div class="telemetry-grid">
+
+            <div class="card">
+                <div class="card-label">SPEED</div>
+                <div>
+                    <span class="card-value" id="speed">--</span>
+                    <span class="card-unit">km/h</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">ENGINE RPM</div>
+                <div>
+                    <span class="card-value" id="rpm">--</span>
+                    <span class="card-unit">RPM</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">ENGINE TEMPERATURE</div>
+                <div>
+                    <span class="card-value" id="temperature">--</span>
+                    <span class="card-unit">°C</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">OIL PRESSURE</div>
+                <div>
+                    <span class="card-value" id="oil-pressure">--</span>
+                    <span class="card-unit">bar</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">VIBRATION</div>
+                <div>
+                    <span class="card-value" id="vibration">--</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">ACCELERATION</div>
+                <div>
+                    <span class="card-value" id="acceleration">--</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">BRAKE STATUS</div>
+                <div>
+                    <span class="card-value" id="brake">--</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">DRIVING STATE</div>
+                <div>
+                    <span class="card-value" id="driving-state">--</span>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- CURRENT EVENT -->
+
+        <div class="section-title">
+            AI Event Analysis
+        </div>
+
+        <div class="status-panel">
+
+            <div>
+
+                <div class="card-label">
+                    CURRENT EVENT
+                </div>
+
+                <div class="event-name" id="event">
+                    Waiting for data...
+                </div>
+
+                <div class="event-message" id="message">
+                    Waiting for the AI Blackbox to generate vehicle data.
+                </div>
+
+            </div>
+
+            <div class="severity low" id="severity">
+                LOW
+            </div>
+
+        </div>
+
+
+        
+<!-- INCIDENT RECONSTRUCTION -->
+
+<div class="section-title">
+    Incident Reconstruction
+</div>
+
+<div class="incident-story-card">
+
+    <div class="incident-story-time" id="incident-time">
+        Waiting for incident data...
+    </div>
+
+    <div class="incident-story-text" id="incident-story">
+        Waiting for the incident reconstructor
+        to generate an incident story.
+    </div>
+
+</div>
+<!-- DETECTED FAULTS -->
+
+        <div class="fault-section">
+
+            <div class="section-title">
+                Detected Problems
+            </div>
+
+            <div class="fault-list" id="fault-list">
+
+                <div class="no-fault">
+                    No faults detected
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- INCIDENT HISTORY -->
+
+        <div class="section-title">
+            Incident History
+        </div>
+
+        <div class="history-card">
+
+            <div class="history-header">
+                <div>TIME</div>
+                <div>EVENT</div>
+                <div>SEVERITY</div>
+                <div>MESSAGE</div>
+            </div>
+
+            <div id="history">
+                <div class="empty">
+                    Loading incident history...
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <footer>
+        AI Blackbox Car &nbsp;|&nbsp; Intelligent Vehicle Safety System
+    </footer>
+
+
+    <script>
+
+        /* Convert severity to CSS class */
+
+        function severityClass(severity) {
+
+            if (!severity) {
+                return "low";
+            }
+
+            return severity.toLowerCase();
+        }
+
+
+        /* Convert fault name into readable text */
+
+        function formatFault(fault) {
+
+            return fault
+                .replaceAll("_", " ")
+                .toLowerCase()
+                .replace(/\b\w/g, letter => letter.toUpperCase());
+        }
+
+
+        /* Load latest vehicle event */
+
+        async function loadLatest() {
+
+            try {
+
+                const response = await fetch("/api/latest");
+
+                const data = await response.json();
+
+                if (data.status === "NO_DATA") {
+                    return;
+                }
+
+                const telemetry = data.telemetry || {};
+
+                document.getElementById("speed").textContent =
+                    telemetry.speed ?? "--";
+
+                document.getElementById("rpm").textContent =
+                    telemetry.rpm ?? "--";
+
+                document.getElementById("temperature").textContent =
+                    telemetry.temperature ?? "--";
+
+                document.getElementById("oil-pressure").textContent =
+                    telemetry.oil_pressure ?? "--";
+
+                document.getElementById("vibration").textContent =
+                    telemetry.vibration ?? "--";
+
+                document.getElementById("acceleration").textContent =
+                    telemetry.acceleration ?? "--";
+
+                document.getElementById("brake").textContent =
+                    telemetry.brake ? "ON" : "OFF";
+
+                document.getElementById("driving-state").textContent =
+                    telemetry.driving_state ?? "--";
+
+
+                /* Event */
+
+                document.getElementById("event").textContent =
+                    data.event ?? "UNKNOWN";
+
+                document.getElementById("message").textContent =
+                    data.message ?? "No message available.";
+
+                /* INCIDENT RECONSTRUCTION */
+
+                document.getElementById("incident-time").textContent =
+                    "Incident Time: " + (data.timestamp ?? "Unknown");
+
+                document.getElementById("incident-story").textContent =
+                    data.incident_story ?? "Incident story not available.";
+
+
+
+                /* Severity */
+
+                const severityElement =
+                    document.getElementById("severity");
+
+                severityElement.textContent =
+                    data.severity ?? "UNKNOWN";
+
+                severityElement.className =
+                    "severity " + severityClass(data.severity);
+
+
+                
+
+/* Faults */
+
+                const faultList =
+                    document.getElementById("fault-list");
+
+                faultList.innerHTML = "";
+
+                const faults = data.faults || [];
+
+                if (faults.length === 0) {
+
+                    faultList.innerHTML =
+                        '<div class="no-fault">✓ No faults detected</div>';
+
+                } else {
+
+                    faults.forEach(fault => {
+
+                        const item =
+                            document.createElement("div");
+
+                        item.className = "fault";
+
+                        item.textContent =
+                            "⚠ " + formatFault(fault);
+
+                        faultList.appendChild(item);
+
+                    });
+
+                }
+
+            } catch (error) {
+
+                console.error(
+                    "Unable to load latest event:",
+                    error
+                );
+
+            }
+
+        }
+
+
+        /* Load incident history */
+
+        async function loadHistory() {
+
+            try {
+
+                const response =
+                    await fetch("/api/history");
+
+                const events =
+                    await response.json();
+
+                const history =
+                    document.getElementById("history");
+
+                history.innerHTML = "";
+
+                if (!events.length) {
+
+                    history.innerHTML =
+                        '<div class="empty">No incidents recorded.</div>';
+
+                    return;
+
+                }
+
+
+                /* Show newest events first */
+
+                events.reverse().forEach(event => {
+
+                    const row =
+                        document.createElement("div");
+
+                    row.className = "history-row";
+
+
+                    const time =
+                        document.createElement("div");
+
+                    time.textContent =
+                        event.timestamp || "--";
+
+
+                    const eventName =
+                        document.createElement("div");
+
+                    eventName.textContent =
+                        event.event || "--";
+
+
+                    const severity =
+                        document.createElement("div");
+
+                    const badge =
+                        document.createElement("span");
+
+                    badge.className =
+                        "event-badge badge-" +
+                        severityClass(event.severity);
+
+                    badge.textContent =
+                        event.severity || "UNKNOWN";
+
+                    severity.appendChild(badge);
+
+
+                    const message =
+                        document.createElement("div");
+
+                    message.textContent =
+                        event.message || "--";
+
+
+                    row.appendChild(time);
+                    row.appendChild(eventName);
+                    row.appendChild(severity);
+                    row.appendChild(message);
+
+                    history.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                console.error(
+                    "Unable to load history:",
+                    error
+                );
+
+            }
+
+        }
+
+
+        /* Initial load */
+
+        loadLatest();
+        loadHistory();
+
+
+        /* Refresh every 2 seconds */
+
+        setInterval(() => {
+
+            loadLatest();
+            loadHistory();
+
+        }, 2000);
+
+    </script>
+
+</body>
+
+</html>
